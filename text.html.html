@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson 8: Sensors — Interactive 3D Presentation</title>
+  <!-- Google Fonts: Inter, Cairo (for Arabic teacher hints) & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    :root {
+      --chalkie-teal: #2A9D8F;
+      --chalkie-teal-dark: #1F7A6F;
+      --mb-blue: #0088FF;
+      --mb-blue-deep: #005BB5;
+      --mblock-orange: #FF8C1A;
+      --mblock-green: #4C97FF;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(135deg, #F4F7FB 0%, #EBF2F7 100%);
+      color: #0F172A;
+      overflow-x: hidden;
+    }
+
+    .font-ar {
+      font-family: 'Cairo', 'Inter', sans-serif;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* 3D Perspective Stage */
+    .stage-3d-perspective {
+      perspective: 1400px;
+      transform-style: preserve-3d;
+    }
+
+    .parallax-card-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+      will-change: transform;
+    }
+
+    .layer-z-10 { transform: translateZ(18px); }
+    .layer-z-20 { transform: translateZ(34px); }
+    .layer-z-30 { transform: translateZ(52px); }
+
+    /* Custom Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #CBD5E1;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #0088FF;
+      cursor: pointer;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 3px 10px rgba(0, 136, 255, 0.45);
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    input[type="range"].teal-slider::-webkit-slider-thumb {
+      background: #2A9D8F;
+      box-shadow: 0 3px 10px rgba(42, 157, 143, 0.45);
+    }
+
+    /* Mechanical & Wave Animations */
+    @keyframes spinCW {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes spinCCW {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+
+    @keyframes floatRobot {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    @keyframes pulsePin {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(0, 136, 255, 0.65); }
+      70% { transform: scale(1.06); box-shadow: 0 0 0 14px rgba(0, 136, 255, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(0, 136, 255, 0); }
+    }
+
+    @keyframes soundWaveOut {
+      0% { opacity: 0.95; transform: translateX(0px) scale(0.85); }
+      100% { opacity: 0; transform: translateX(var(--wave-dist, 140px)) scale(1.25); }
+    }
+
+    @keyframes soundWaveEcho {
+      0% { opacity: 0; transform: translateX(var(--wave-dist, 140px)) scale(1.15); }
+      25% { opacity: 0.9; }
+      100% { opacity: 0; transform: translateX(0px) scale(0.8); }
+    }
+
+    .animate-float-robot {
+      animation: floatRobot 4s ease-in-out infinite;
+    }
+
+    .pin-beacon {
+      animation: pulsePin 2.2s infinite;
+    }
+
+    .slide-enter {
+      animation: slideEnter 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes slideEnter {
+      from { opacity: 0; transform: translateY(12px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Confetti */
+    @keyframes confettiDrop {
+      0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(320px) rotate(720deg); opacity: 0; }
+    }
+    .confetti-bit {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      animation: confettiDrop 1.7s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP TEACHER & LESSON HEADER BAR -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200/90 px-4 sm:px-6 py-3 shadow-xs">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+
+      <!-- Left: Lesson Identity -->
+      <div class="flex items-center gap-3">
+        <div class="px-3 py-1.5 rounded-xl bg-[#2A9D8F] text-white font-black tracking-tight text-sm sm:text-base shadow-sm flex items-center gap-1.5">
+          <span>CHALKIE</span>
+          <span class="text-[10px] font-bold bg-white/20 px-1.5 py-0.5 rounded">3D</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="slideCounterBadge" class="text-xs font-extrabold text-[#0088FF] uppercase tracking-wider">Slide 1 of 9</span>
+            <span class="text-slate-300">•</span>
+            <span class="text-xs font-semibold text-slate-500">Makeblock mBot2 & CyberPi</span>
+          </div>
+          <h1 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">
+            Lesson 8: Sensors — Exploring how robots measure motion and distance
+          </h1>
+        </div>
+      </div>
+
+      <!-- Right: Teacher Arabic Notes Toggle & Slide Jump Menu -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="arHintToggleBtn" onclick="toggleArabicNotes()" class="px-3 py-2 rounded-xl border border-teal-200 bg-teal-50/80 hover:bg-teal-100 text-teal-800 text-xs font-bold font-ar flex items-center gap-1.5 transition cursor-pointer">
+          <span>🇸🇦</span>
+          <span id="arHintBtnText">شرح المعلم: مفعّل</span>
+        </button>
+
+        <div class="relative">
+          <select id="slideSelect" aria-label="Jump to Slide" class="appearance-none bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-800 text-xs sm:text-sm font-bold rounded-xl pl-3 pr-8 py-2 focus:outline-none focus:ring-2 focus:ring-[#0088FF] cursor-pointer transition">
+            <option value="0">1. Cover: Lesson 8 Sensors</option>
+            <option value="1">2. 8.1 Objectives (Lesson Goals)</option>
+            <option value="2">3. 8.2.1 Encoder Motor Sensors</option>
+            <option value="3">4. 8.2.2 Ultrasonic Sensors</option>
+            <option value="4">5. 8.3 Displaying Encoder Data</option>
+            <option value="5">6. 8.3 Displaying Ultrasonic Data</option>
+            <option value="6">7. 8.4 Summary</option>
+            <option value="7">8. 8.5.1 & 8.5.2 Hands-On Exercises</option>
+            <option value="8">9. Check Your Understanding</option>
+          </select>
+          <svg class="w-4 h-4 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Segmented Slide Progress Bar -->
+    <div class="max-w-7xl mx-auto mt-2.5">
+      <div id="progressBarTrack" class="w-full h-2 bg-slate-200/90 rounded-full overflow-hidden flex gap-1 p-0.5"></div>
+    </div>
+  </header>
+
+  <!-- MAIN INTERACTIVE PRESENTATION STAGE -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 flex flex-col justify-between gap-4">
+
+    <!-- SLIDE VIEWPORT CONTAINER -->
+    <div id="slideStage" class="flex-1 bg-white rounded-3xl border border-slate-200/90 shadow-xl shadow-slate-900/5 overflow-hidden flex flex-col">
+      <!-- Dynamic Slide Content Injected Here -->
+      <div id="slideBody" class="flex-1 p-5 sm:p-8 flex flex-col justify-center"></div>
+
+      <!-- Optional Arabic Teacher Explanation Strip -->
+      <div id="arabicTeacherStrip" class="bg-gradient-to-r from-teal-50 via-sky-50 to-teal-50 border-t border-teal-200/80 px-5 py-3 flex items-center justify-between gap-4" dir="rtl">
+        <div class="flex items-center gap-2.5">
+          <span class="px-2.5 py-1 rounded-lg bg-[#2A9D8F] text-white text-xs font-extrabold font-ar shrink-0">ملاحظة الشرح</span>
+          <p id="arabicNoteText" class="text-xs sm:text-sm font-bold text-slate-800 font-ar leading-relaxed"></p>
+        </div>
+        <span class="text-[11px] font-semibold text-slate-500 font-ar hidden md:inline shrink-0">حرّك المؤشر فوق الشكل للتفاعل ثلاثي الأبعاد</span>
+      </div>
+    </div>
+
+    <!-- BOTTOM PRESENTATION CONTROLS BAR -->
+    <footer class="bg-white/95 backdrop-blur rounded-2xl border border-slate-200/90 px-4 sm:px-6 py-3 shadow-sm flex items-center justify-between gap-3">
+      <button id="prevSlideBtn" onclick="changeSlide(-1)" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none text-slate-800 font-bold text-sm flex items-center gap-2 transition cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+        </svg>
+        <span>Previous</span>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <div id="bottomDots" class="flex items-center gap-1.5"></div>
+        <span class="hidden md:inline text-xs font-medium text-slate-400 ml-3">Use ◀ ▶ Arrow Keys</span>
+      </div>
+
+      <button id="nextSlideBtn" onclick="changeSlide(1)" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0088FF] to-[#0066CC] hover:from-[#0077E6] hover:to-[#0055B3] text-white font-bold text-sm flex items-center gap-2 transition cursor-pointer shadow-md shadow-blue-500/20">
+        <span id="nextBtnLabel">Next Slide</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+    </footer>
+
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * LESSON 8: SENSORS — LITERAL PPTX VISUALS WITH 3D PARALLAX & LIVE SIMULATION
+     * ============================================================================
+     */
+
+    const appState = {
+      slide: 0,
+      totalSlides: 9,
+      showArabicNotes: true,
+      // Slide 2 (8.1 Objectives)
+      selectedGoal: 0,
+      // Slide 3 (8.2.1 Encoder Motor)
+      motorRpm: 135,
+      unevenTerrain: false,
+      feedbackEnabled: true,
+      // Slide 4 (8.2.2 Ultrasonic Sensor)
+      ultrasonicCm: 28,
+      // Slide 5 (8.3 Displaying Encoder Data in mBlock)
+      mblockEncChecked: true,
+      mblockEncRpm: 120,
+      // Slide 6 (8.3 Displaying Ultrasonic Data in mBlock)
+      mblockUltraChecked: true,
+      mblockHandCm: 13.9,
+      // Slide 7 (8.4 Summary)
+      activeSummary: 0,
+      // Slide 8 (8.5.1 & 8.5.2 Exercises)
+      activeExercise: '8.5.1',
+      ex1Checks: [true, true, false, false],
+      ex2Checks: [true, true, false, false],
+      ex1Running: true,
+      ex2ObjCm: 18.5,
+      // Slide 9 (Quiz)
+      quizChoice: null,
+      quizAnswered: false
+    };
+
+    const ARABIC_NOTES = [
+      "الشريحة 1 (الغلاف): نبدأ بتعريف الطلاب على روبوت mBot2 الحقيقي والمحمول على طاولة المختبر، وكيف يعتمد على الحساسات لقياس الحركة والمسافة.",
+      "الشريحة 2 (8.1 الأهداف): اضغط على الدبابيس (1، 2، 3) فوق مجسم الروبوت الحقيقي لشرح أهداف الدرس الثلاثة خطوة بخطوة.",
+      "الشريحة 3 (8.2.1 حساس محرك الترميز): حرّك شريط السرعة (RPM) لمشاهدة دوران التروس النحاسية والقرص الضوئي داخل المحرك الحقيقي، وجرّب تفعيل عدم توازن العجلات.",
+      "الشريحة 4 (8.2.2 حساس الموجات فوق الصوتية): حرّك الكتلة المعدنية أمام حساس HC-SR04 الأزرق لملاحظة انطلاق الموجات الصوتية وارتداد الصدى وحساب المسافة بالسنتيمتر.",
+      "الشريحة 5 (8.3 عرض بيانات المحرك في mBlock): جرّب تفعيل علامة الصح بجانب سرعة المحرك EM1 وشاهد تغير القراءة البرتقالية في منصة mBlock مباشرة.",
+      "الشريحة 6 (8.3 عرض بيانات المسافة في mBlock): حرّك اليد أمام الروبوت لمشاهدة تحديث قراءة المسافة (13.9 cm) لحظياً في واجهة mBlock v5.4.0.",
+      "الشريحة 7 (8.4 ملخص الدرس): استعرض البطاقات الأربع التفاعلية لتلخيص دور الحساسات في تحويل الروبوت إلى آلة ذكية تتخذ القرارات.",
+      "الشريحة 8 (8.5.1 و 8.5.2 التطبيق العملي): بدّل بين تمرين السرعة وتمرين المسافة ونفّذ خطوات التجربة العملية مباشرة مع الطلاب.",
+      "الشريحة 9 (اختبر فهمك): اطرح السؤال التفاعلي على الطلاب ودعهم يختارون الإجابة الصحيحة حول آلية عمل حساس الموجات فوق الصوتية."
+    ];
+
+    // ============================================================================
+    // ULTRA-CRISP PHOTOREALISTIC VECTOR/SVG ARTWORKS MATCHING EXACT PPTX SLIDES
+    // ============================================================================
+
+    /**
+     * 1. EXACT SLIDE 1 ARTWORK: Blue Makeblock mBot2 on Wooden Classroom Desk
+     *    with Laptop, Spiral Notebook, Blue Marker Pen, Parts Box & Classroom Backdrop
+     */
+    function getSlide1ClassroomDeskSVG() {
+      return `
+        <svg viewBox="0 0 760 520" class="w-full h-full object-cover rounded-2xl shadow-lg" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <!-- Classroom Wall & Desk Gradients -->
+            <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#DCE4EC"/>
+              <stop offset="100%" stop-color="#C8D3DF"/>
+            </linearGradient>
+            <linearGradient id="deskGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#DFC4A6"/>
+              <stop offset="55%" stop-color="#CFAF8C"/>
+              <stop offset="100%" stop-color="#B9946E"/>
+            </linearGradient>
+            <linearGradient id="mbBlueMetal" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1E9BFF"/>
+              <stop offset="50%" stop-color="#0077E6"/>
+              <stop offset="100%" stop-color="#004C99"/>
+            </linearGradient>
+            <linearGradient id="mbBlueTop" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#38BDF8"/>
+              <stop offset="100%" stop-color="#0284C7"/>
+            </linearGradient>
+            <linearGradient id="clearCyberPi" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72"/>
+              <stop offset="45%" stop-color="#E2E8F0" stop-opacity="0.45"/>
+              <stop offset="100%" stop-color="#94A3B8" stop-opacity="0.58"/>
+            </linearGradient>
+            <linearGradient id="silverTransducer" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#F8FAFC"/>
+              <stop offset="50%" stop-color="#CBD5E1"/>
+              <stop offset="100%" stop-color="#64748B"/>
+            </linearGradient>
+            <radialGradient id="transducerMesh" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#334155"/>
+              <stop offset="75%" stop-color="#1E293B"/>
+              <stop offset="100%" stop-color="#0F172A"/>
+            </radialGradient>
+            <linearGradient id="tireGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#334155"/>
+              <stop offset="50%" stop-color="#1E293B"/>
+              <stop offset="100%" stop-color="#090D16"/>
+            </linearGradient>
+            <filter id="softShadow" x="-15%" y="-15%" width="130%" height="135%">
+              <feDropShadow dx="0" dy="12" stdDeviation="10" flood-color="#0F172A" flood-opacity="0.28"/>
+            </filter>
+          </defs>
+
+          <!-- Blurred Classroom Background -->
+          <rect width="760" height="310" fill="url(#wallGrad)"/>
+          <!-- Classroom Window -->
+          <rect x="20" y="15" width="95" height="175" rx="4" fill="#F8FAFC" opacity="0.85"/>
+          <line x1="67" y1="15" x2="67" y2="190" stroke="#94A3B8" stroke-width="4"/>
+          <line x1="20" y1="100" x2="115" y2="100" stroke="#94A3B8" stroke-width="4"/>
+          <!-- Classroom Poster "Build Learn Create Together" -->
+          <rect x="295" y="10" width="130" height="145" rx="4" fill="#27313D"/>
+          <text x="307" y="42" fill="#93C5FD" font-family="Inter, sans-serif" font-weight="800" font-size="18" opacity="0.85">Build</text>
+          <text x="307" y="68" fill="#60A5FA" font-family="Inter, sans-serif" font-weight="800" font-size="18" opacity="0.85">Learn</text>
+          <text x="307" y="94" fill="#93C5FD" font-family="Inter, sans-serif" font-weight="800" font-size="18" opacity="0.85">Create</text>
+          <text x="307" y="120" fill="#60A5FA" font-family="Inter, sans-serif" font-weight="800" font-size="18" opacity="0.85">Together</text>
+          <!-- Whiteboard & Blurred Student Silhouettes -->
+          <rect x="445" y="20" width="295" height="140" rx="6" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="3"/>
+          <circle cx="235" cy="120" r="34" fill="#8B6B55" opacity="0.55"/>
+          <path d="M170 235 C170 175, 295 175, 305 235 Z" fill="#1E293B" opacity="0.65"/>
+          <circle cx="715" cy="125" r="32" fill="#4A3525" opacity="0.55"/>
+          <path d="M645 235 C655 175, 755 175, 760 235 Z" fill="#E2E8F0" opacity="0.75"/>
+
+          <!-- Wooden Classroom Table Surface -->
+          <polygon points="0,245 760,245 760,520 0,520" fill="url(#deskGrad)"/>
+          <line x1="0" y1="245" x2="760" y2="245" stroke="#A6825C" stroke-width="3"/>
+          <!-- Wood Grain Lines -->
+          <path d="M0 320 Q 380 312 760 326" stroke="#B8936D" stroke-width="1.5" fill="none" opacity="0.45"/>
+          <path d="M0 410 Q 350 422 760 405" stroke="#B8936D" stroke-width="1.5" fill="none" opacity="0.45"/>
+
+          <!-- Left Foreground: Laptop Edge -->
+          <g filter="url(#softShadow)">
+            <polygon points="0,35 120,265 0,265" fill="#1E293B"/>
+            <polygon points="0,265 285,265 255,310 0,310" fill="#475569"/>
+            <polygon points="0,310 255,310 255,322 0,322" fill="#1E293B"/>
+            <!-- Laptop Ports -->
+            <rect x="135" y="294" width="22" height="8" rx="2" fill="#0F172A"/>
+            <rect x="172" y="294" width="18" height="8" rx="2" fill="#0F172A"/>
+            <rect x="204" y="294" width="14" height="8" rx="2" fill="#0F172A"/>
+          </g>
+
+          <!-- Bottom Left: Spiral Notebook & Blue Pen -->
+          <g filter="url(#softShadow)">
+            <polygon points="0,355 145,355 180,415 0,415" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+            <line x1="0" y1="372" x2="152" y2="372" stroke="#94A3B8" stroke-width="1.2"/>
+            <line x1="0" y1="388" x2="162" y2="388" stroke="#94A3B8" stroke-width="1.2"/>
+            <line x1="0" y1="404" x2="172" y2="404" stroke="#94A3B8" stroke-width="1.2"/>
+            <!-- Spiral Rings -->
+            <g stroke="#334155" stroke-width="3" fill="none">
+              <path d="M12,410 C12,422 22,422 22,410"/><path d="M32,410 C32,422 42,422 42,410"/>
+              <path d="M52,410 C52,422 62,422 62,410"/><path d="M72,410 C72,422 82,422 82,410"/>
+              <path d="M92,410 C92,422 102,422 102,410"/><path d="M112,410 C112,422 122,422 122,410"/>
+              <path d="M132,410 C132,422 142,422 142,410"/><path d="M152,410 C152,422 162,422 162,410"/>
+            </g>
+            <!-- Blue Pen -->
+            <g transform="rotate(-11 115 445)">
+              <rect x="0" y="432" width="225" height="22" rx="10" fill="#0284C7"/>
+              <rect x="145" y="431" width="12" height="24" rx="2" fill="#0F172A"/>
+              <rect x="0" y="436" width="220" height="4" fill="#38BDF8" opacity="0.55"/>
+            </g>
+          </g>
+
+          <!-- Bottom Right: Translucent Parts Organizer Box -->
+          <g filter="url(#softShadow)">
+            <polygon points="565,405 760,355 760,520 565,495" fill="#E2E8F0" fill-opacity="0.72" stroke="#FFFFFF" stroke-width="2.5"/>
+            <line x1="655" y1="382" x2="655" y2="508" stroke="#94A3B8" stroke-width="2" opacity="0.6"/>
+            <ellipse cx="625" cy="465" rx="18" ry="10" fill="#475569" opacity="0.55"/>
+            <ellipse cx="715" cy="450" rx="22" ry="12" fill="#334155" opacity="0.65"/>
+          </g>
+
+          <!-- =============================================================== -->
+          <!-- HERO CENTERPIECE: EXACT MAKEBLOCK mBot2 ROBOT (FRONT-3/4 VIEW)  -->
+          <!-- =============================================================== -->
+          <g transform="translate(215, 175)" filter="url(#softShadow)">
+            <!-- Ground Contact Shadow -->
+            <ellipse cx="220" cy="195" rx="205" ry="26" fill="#0F172A" opacity="0.32"/>
+
+            <!-- Bottom Line-Follower / Quad RGB Sensor Module -->
+            <rect x="128" y="176" width="76" height="16" rx="4" fill="#0F172A"/>
+            <circle cx="144" cy="192" r="6" fill="#1E293B"/>
+            <circle cx="166" cy="192" r="6" fill="#1E293B"/>
+            <circle cx="188" cy="192" r="6" fill="#1E293B"/>
+
+            <!-- Rear Right Large Wheel (White Rim + Black Rubber Tire) -->
+            <g transform="translate(382, 58)">
+              <ellipse cx="42" cy="65" rx="46" ry="64" fill="url(#tireGrad)"/>
+              <ellipse cx="52" cy="65" rx="34" ry="50" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2"/>
+              <ellipse cx="52" cy="65" rx="14" ry="22" fill="#CBD5E1"/>
+              <!-- Wheel Spokes -->
+              <line x1="52" y1="18" x2="52" y2="112" stroke="#94A3B8" stroke-width="3"/>
+              <line x1="22" y1="65" x2="82" y2="65" stroke="#94A3B8" stroke-width="3"/>
+              <line x1="30" y1="30" x2="74" y2="100" stroke="#94A3B8" stroke-width="2.5"/>
+              <line x1="74" y1="30" x2="30" y2="100" stroke="#94A3B8" stroke-width="2.5"/>
+            </g>
+
+            <!-- Internal Battery & Motor Core -->
+            <rect x="115" y="75" width="265" height="65" rx="8" fill="#1E293B"/>
+
+            <!-- Anodized Blue Aluminum Chassis Front & Side Arms -->
+            <path d="M55,105 L265,120 L385,95 L385,155 L265,182 L55,162 Z" fill="url(#mbBlueMetal)" stroke="#005BB5" stroke-width="2"/>
+            <!-- Smiling Cutout on Front Blue Bumper (Iconic mBot Smile!) -->
+            <path d="M135,144 Q165,164 195,144 Q165,152 135,144 Z" fill="#0F172A"/>
+            <!-- Chassis Mounting Holes -->
+            <circle cx="95" cy="145" r="5" fill="#003D7A"/>
+            <circle cx="235" cy="158" r="5" fill="#003D7A"/>
+            <circle cx="295" cy="146" r="6" fill="#003D7A"/>
+            <circle cx="325" cy="139" r="6" fill="#003D7A"/>
+
+            <!-- Left & Right Front Rounded Bumper Ears -->
+            <g transform="translate(0, 96)">
+              <rect x="0" y="6" width="62" height="58" rx="26" fill="url(#mbBlueTop)" stroke="#0284C7" stroke-width="2"/>
+              <circle cx="26" cy="35" r="11" fill="#E2E8F0"/>
+              <circle cx="26" cy="16" r="4" fill="#004C99"/>
+              <circle cx="26" cy="54" r="4" fill="#004C99"/>
+              <circle cx="10" cy="35" r="4" fill="#004C99"/>
+              <circle cx="42" cy="35" r="4" fill="#004C99"/>
+            </g>
+            <g transform="translate(242, 112)">
+              <rect x="0" y="4" width="60" height="58" rx="26" fill="url(#mbBlueTop)" stroke="#0284C7" stroke-width="2"/>
+              <circle cx="28" cy="33" r="11" fill="#E2E8F0"/>
+              <circle cx="28" cy="14" r="4" fill="#004C99"/>
+              <circle cx="28" cy="52" r="4" fill="#004C99"/>
+              <circle cx="12" cy="33" r="4" fill="#004C99"/>
+              <circle cx="44" cy="33" r="4" fill="#004C99"/>
+            </g>
+
+            <!-- Front Black Makeblock Ultrasonic Sensor Board -->
+            <g transform="translate(65, 52)">
+              <rect x="0" y="6" width="178" height="66" rx="10" fill="#18181B" stroke="#3F3F46" stroke-width="2"/>
+              <text x="58" y="21" fill="#E2E8F0" font-family="Inter, sans-serif" font-weight="700" font-size="11" letter-spacing="0.5">makeblock</text>
+              <!-- Left Ultrasonic Transducer Eye -->
+              <circle cx="32" cy="46" r="24" fill="url(#silverTransducer)" stroke="#94A3B8" stroke-width="2"/>
+              <circle cx="32" cy="46" r="17" fill="url(#transducerMesh)"/>
+              <!-- Right Ultrasonic Transducer Eye -->
+              <circle cx="116" cy="46" r="24" fill="url(#silverTransducer)" stroke="#94A3B8" stroke-width="2"/>
+              <circle cx="116" cy="46" r="17" fill="url(#transducerMesh)"/>
+              <!-- 3 Small RGB LEDs under eyes -->
+              <circle cx="56" cy="63" r="4" fill="#64748B"/>
+              <circle cx="74" cy="64" r="4" fill="#38BDF8"/>
+              <circle cx="92" cy="63" r="4" fill="#64748B"/>
+            </g>
+
+            <!-- Translucent Polycarbonate CyberPi Top Cover -->
+            <g transform="translate(80, 0)">
+              <!-- Silver Standoff Pillars -->
+              <rect x="28" y="42" width="10" height="36" fill="#CBD5E1"/>
+              <rect x="215" y="42" width="10" height="36" fill="#CBD5E1"/>
+              <!-- Clear Molded Shell -->
+              <path d="M22,6 L285,6 L332,26 L332,62 L235,76 L10,64 L10,24 Z" fill="url(#clearCyberPi)" stroke="#FFFFFF" stroke-width="2.5"/>
+              <!-- Internal CyberPi Circuit Details -->
+              <rect x="45" y="22" width="170" height="32" rx="4" fill="#334155" opacity="0.45"/>
+              <rect x="275" y="14" width="24" height="34" rx="3" fill="#1E293B"/>
+              <circle cx="287" cy="24" r="4" fill="#FACC15"/>
+              <!-- Top Highlight Reflection -->
+              <line x1="30" y1="12" x2="275" y2="12" stroke="#FFFFFF" stroke-width="2" opacity="0.8"/>
+            </g>
+          </g>
+        </svg>
+      `;
+    }
+
+    /**
+     * 2. EXACT ISOMETRIC mBot2 / CyberPi CUTOUT RENDER (Slides 2, 7, 8, 9)
+     *    Matches the isometric angled mBot2 product render with glowing blue rings & CyberPi screen
+     */
+    function getIsometricMBot2SVG(options = {}) {
+      const wheelSpin = options.wheelSpin || false;
+      const showWaves = options.showWaves || false;
+      const waveDistance = options.waveDistance || 140;
+      const glowEyes = options.glowEyes !== false;
+
+      return `
+        <svg viewBox="0 0 640 440" class="w-full h-full overflow-visible" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="isoBlueSide" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#38BDF8"/>
+              <stop offset="50%" stop-color="#0284C7"/>
+              <stop offset="100%" stop-color="#0369A1"/>
+            </linearGradient>
+            <linearGradient id="isoClearTop" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#F8FAFC" stop-opacity="0.85"/>
+              <stop offset="50%" stop-color="#CBD5E1" stop-opacity="0.5"/>
+              <stop offset="100%" stop-color="#64748B" stop-opacity="0.65"/>
+            </linearGradient>
+            <radialGradient id="isoWheelRim" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#334155"/>
+              <stop offset="100%" stop-color="#0F172A"/>
+            </radialGradient>
+            <filter id="isoShadow" x="-15%" y="-15%" width="130%" height="135%">
+              <feDropShadow dx="0" dy="18" stdDeviation="12" flood-color="#0F172A" flood-opacity="0.22"/>
+            </filter>
+          </defs>
+
+          <!-- Soft Ground Shadow -->
+          <ellipse cx="320" cy="368" rx="225" ry="34" fill="#0F172A" opacity="0.16"/>
+
+          <g transform="translate(55, 22)" filter="url(#isoShadow)">
+            <!-- Rear Left Aluminum Side Arm -->
+            <path d="M445,165 L515,112 C526,104 538,114 532,128 L495,212 Z" fill="url(#isoBlueSide)" stroke="#0284C7" stroke-width="2"/>
+            <circle cx="512" cy="135" r="7" fill="#F8FAFC"/>
+
+            <!-- Bottom Quad RGB Line Sensor -->
+            <polygon points="95,295 245,365 290,335 135,265" fill="#1E293B"/>
+            <circle cx="152" cy="316" r="5" fill="#38BDF8"/>
+
+            <!-- Blue Aluminum Chassis Main Body -->
+            <polygon points="85,235 265,320 490,205 315,130" fill="#0284C7"/>
+            <!-- Front-Right Facing Blue Side Plate with Grid Holes -->
+            <polygon points="245,275 490,155 490,225 245,350" fill="url(#isoBlueSide)" stroke="#0369A1" stroke-width="2"/>
+            <!-- Chassis Perforation Holes -->
+            <g fill="#0C4A6E">
+              <circle cx="285" cy="285" r="6"/><circle cx="312" cy="272" r="6"/><circle cx="339" cy="259" r="6"/>
+              <circle cx="285" cy="308" r="6"/><circle cx="312" cy="295" r="6"/><circle cx="339" cy="282" r="6"/>
+            </g>
+
+            <!-- Front-Left Rounded Bumper Ear -->
+            <path d="M35,235 C12,248 14,295 42,308 L95,332 L95,260 Z" fill="url(#isoBlueSide)" stroke="#0284C7" stroke-width="2"/>
+            <circle cx="48" cy="276" r="11" fill="#F8FAFC"/>
+            <circle cx="48" cy="254" r="4" fill="#0369A1"/>
+            <circle cx="48" cy="298" r="4" fill="#0369A1"/>
+
+            <!-- Front-Center Rounded Bumper Ear -->
+            <path d="M225,318 C202,332 204,380 232,392 L272,372 L272,302 Z" fill="url(#isoBlueSide)" stroke="#0284C7" stroke-width="2"/>
+            <circle cx="238" cy="358" r="11" fill="#F8FAFC"/>
+            <circle cx="238" cy="336" r="4" fill="#0369A1"/>
+            <circle cx="238" cy="380" r="4" fill="#0369A1"/>
+
+            <!-- Isometric Front Ultrasonic Sensor 2 (Glowing Blue Rings) -->
+            <g transform="translate(65, 165)">
+              <polygon points="15,12 165,82 165,148 15,78" rx="10" fill="#1E293B" stroke="#475569" stroke-width="2"/>
+              <!-- Left Ultrasonic Cylinder -->
+              <ellipse cx="48" cy="68" rx="24" ry="30" transform="rotate(-15 48 68)" fill="#0F172A" stroke="#334155" stroke-width="4"/>
+              <ellipse cx="44" cy="70" rx="18" ry="23" transform="rotate(-15 44 70)" fill="#1E293B" stroke="${glowEyes ? '#00A8FF' : '#64748B'}" stroke-width="3.5"/>
+              <!-- Right Ultrasonic Cylinder -->
+              <ellipse cx="122" cy="103" rx="24" ry="30" transform="rotate(-15 122 103)" fill="#0F172A" stroke="#334155" stroke-width="4"/>
+              <ellipse cx="118" cy="105" rx="18" ry="23" transform="rotate(-15 118 105)" fill="#1E293B" stroke="${glowEyes ? '#00A8FF' : '#64748B'}" stroke-width="3.5"/>
+              <!-- Center Screw -->
+              <circle cx="83" cy="106" r="7" fill="#CBD5E1"/>
+            </g>
+
+            <!-- Translucent CyberPi Shield & Top Controller -->
+            <g transform="translate(95, 12)">
+              <!-- Base Dark CyberPi PCB -->
+              <polygon points="15,145 205,235 405,135 215,52" fill="#1E293B"/>
+              <!-- CyberPi Full-Color Screen -->
+              <polygon points="215,92 275,120 335,90 275,62" fill="#0F172A" stroke="#38BDF8" stroke-width="2"/>
+              <text x="242" y="95" fill="#38BDF8" font-family="Inter, sans-serif" font-weight="800" font-size="11" transform="rotate(-12 275 90)">cyberpi</text>
+              <!-- White Joystick & Buttons -->
+              <ellipse cx="348" cy="112" rx="14" ry="9" fill="#E2E8F0"/>
+              <ellipse cx="348" cy="107" rx="10" ry="6" fill="#FFFFFF"/>
+              <rect x="185" y="102" width="16" height="10" rx="2" fill="#E2E8F0"/>
+              <rect x="208" y="112" width="16" height="10" rx="2" fill="#E2E8F0"/>
+              <!-- Translucent Protective Polycarbonate Cover -->
+              <polygon points="10,122 205,212 412,112 222,26" fill="url(#isoClearTop)" stroke="#FFFFFF" stroke-width="2.5"/>
+              <polygon points="10,122 205,212 205,248 10,158" fill="#94A3B8" fill-opacity="0.32" stroke="#E2E8F0" stroke-width="1.5"/>
+              <polygon points="205,212 412,112 412,148 205,248" fill="#64748B" fill-opacity="0.35" stroke="#E2E8F0" stroke-width="1.5"/>
+            </g>
+
+            <!-- Large Isometric Right Wheel with Honeycomb Spokes -->
+            <g transform="translate(385, 165)">
+              <ellipse cx="48" cy="76" rx="46" ry="68" fill="#090D16"/>
+              <ellipse cx="56" cy="76" rx="44" ry="66" fill="url(#isoWheelRim)" stroke="#334155" stroke-width="3"/>
+              <!-- Rotating Hub & Honeycomb Pattern -->
+              <g style="transform-origin: 56px 76px; ${wheelSpin ? 'animation: spinCW 1.4s linear infinite;' : ''}">
+                <ellipse cx="56" cy="76" rx="30" ry="46" fill="#1E293B" stroke="#475569" stroke-width="2"/>
+                <circle cx="56" cy="76" r="8" fill="#94A3B8"/>
+                <circle cx="56" cy="48" r="5" fill="#090D16"/>
+                <circle cx="56" cy="104" r="5" fill="#090D16"/>
+                <circle cx="40" cy="62" r="5" fill="#090D16"/>
+                <circle cx="72" cy="62" r="5" fill="#090D16"/>
+                <circle cx="40" cy="90" r="5" fill="#090D16"/>
+                <circle cx="72" cy="90" r="5" fill="#090D16"/>
+              </g>
+            </g>
+
+            <!-- Optional Animated Ultrasonic Sound Waves Shooting Front-Left -->
+            ${showWaves ? `
+              <g transform="translate(115, 255) rotate(24)">
+                <path d="M-15,-22 Q-35,0 -15,22" fill="none" stroke="#0088FF" stroke-width="4" stroke-linecap="round"
+                      style="--wave-dist: -${waveDistance}px; animation: soundWaveOut 1.4s infinite;"/>
+                <path d="M-15,-22 Q-35,0 -15,22" fill="none" stroke="#14B8A6" stroke-width="3.5" stroke-linecap="round"
+                      style="--wave-dist: -${waveDistance}px; animation: soundWaveEcho 1.4s infinite 0.7s;"/>
+              </g>
+            ` : ''}
+          </g>
+        </svg>
+      `;
+    }
+
+    /**
+     * 3. EXACT SLIDE 3 ARTWORK: Cutaway Silver/Brass Geared Encoder Motor
+     *    with Slotted Black Optical Encoder Disc & Green PCB on the right
+     */
+    function getCutawayEncoderMotorSVG(rpm = 135) {
+      const spinDuration = rpm > 0 ? Math.max(0.25, 60 / rpm).toFixed(2) : 0;
+      const animGearCW = rpm > 0 ? `animation: spinCW ${spinDuration}s linear infinite;` : '';
+      const animGearCCW = rpm > 0 ? `animation: spinCCW ${(spinDuration * 1.4).toFixed(2)}s linear infinite;` : '';
+      const animDisc = rpm > 0 ? `animation: spinCW ${(spinDuration * 0.45).toFixed(2)}s linear infinite;` : '';
+
+      return `
+        <svg viewBox="0 0 680 420" class="w-full h-full overflow-visible" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="metalBody" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#E2E8F0"/>
+              <stop offset="35%" stop-color="#94A3B8"/>
+              <stop offset="75%" stop-color="#64748B"/>
+              <stop offset="100%" stop-color="#CBD5E1"/>
+            </linearGradient>
+            <linearGradient id="brassGearGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#FCD34D"/>
+              <stop offset="50%" stop-color="#D97706"/>
+              <stop offset="100%" stop-color="#92400E"/>
+            </linearGradient>
+            <linearGradient id="copperCoreGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#FDBA74"/>
+              <stop offset="50%" stop-color="#C2410C"/>
+              <stop offset="100%" stop-color="#7C2D12"/>
+            </linearGradient>
+            <filter id="motorShadow" x="-10%" y="-10%" width="120%" height="125%">
+              <feDropShadow dx="0" dy="16" stdDeviation="12" flood-color="#0F172A" flood-opacity="0.22"/>
+            </filter>
+          </defs>
+
+          <!-- Ground Shadow -->
+          <ellipse cx="345" cy="368" rx="255" ry="26" fill="#0F172A" opacity="0.14"/>
+
+          <g transform="translate(25, 25)" filter="url(#motorShadow)">
+            <!-- Red & Black Power/Signal Wires on Right -->
+            <path d="M555,95 Q615,85 635,105" fill="none" stroke="#DC2626" stroke-width="8" stroke-linecap="round"/>
+            <path d="M555,108 Q610,102 635,120" fill="none" stroke="#1E293B" stroke-width="8" stroke-linecap="round"/>
+
+            <!-- Black Rear Endcap -->
+            <ellipse cx="520" cy="145" rx="46" ry="86" fill="#1E293B"/>
+            <rect x="495" y="59" width="28" height="172" fill="#0F172A"/>
+
+            <!-- Green Optical Sensor PCB Board -->
+            <ellipse cx="485" cy="148" rx="44" ry="82" fill="#059669" stroke="#047857" stroke-width="3"/>
+            <!-- Optical Sensor Chip & Blinking Pulse -->
+            <rect x="478" y="128" width="18" height="24" rx="2" fill="#0F172A"/>
+            <circle cx="472" cy="140" r="6" fill="#38BDF8" opacity="${rpm > 0 ? '0.95' : '0.2'}">
+              ${rpm > 0 ? `<animate attributeName="opacity" values="1;0.15;1" dur="${Math.max(0.12, 12 / rpm)}s" repeatCount="indefinite"/>` : ''}
+            </circle>
+
+            <!-- Slotted Black Optical Encoder Disc (Exact Radial White Ticks!) -->
+            <g transform="translate(442, 152)">
+              <ellipse cx="0" cy="0" rx="40" ry="74" fill="#18181B" stroke="#3F3F46" stroke-width="2"/>
+              <g style="transform-origin: 0px 0px; ${animDisc}">
+                ${Array.from({ length: 24 }).map((_, i) => {
+                  const ang = (i * 360) / 24;
+                  return `<line x1="0" y1="-58" x2="0" y2="-70" stroke="#F8FAFC" stroke-width="3" transform="rotate(${ang})"/>`;
+                }).join('')}
+              </g>
+              <ellipse cx="0" cy="0" rx="14" ry="26" fill="#94A3B8"/>
+            </g>
+
+            <!-- Main Cylindrical Silver Motor Housing (Cutaway) -->
+            <path d="M165,125 L430,68 C465,68 485,115 475,180 L215,275 Z" fill="url(#metalBody)" stroke="#64748B" stroke-width="2"/>
+            <!-- Exposed Copper Armature Windings -->
+            <ellipse cx="335" cy="175" rx="48" ry="74" fill="url(#copperCoreGrad)"/>
+            <path d="M295,112 L365,98 C395,118 398,195 368,232 L298,252 Z" fill="url(#metalBody)" stroke="#475569" stroke-width="2"/>
+
+            <!-- Cutaway Gearbox Cavity -->
+            <ellipse cx="215" cy="215" rx="68" ry="96" fill="#334155"/>
+
+            <!-- Spinning Brass Reduction Gear 1 -->
+            <g transform="translate(205, 185)">
+              <g style="transform-origin: 0px 0px; ${animGearCW}">
+                <circle cx="0" cy="0" r="38" fill="url(#brassGearGrad)" stroke="#92400E" stroke-width="2"/>
+                ${Array.from({ length: 14 }).map((_, i) => `<rect x="-4" y="-44" width="8" height="8" rx="1" fill="#D97706" transform="rotate(${i * (360 / 14)})"/>`).join('')}
+                <circle cx="0" cy="0" r="12" fill="#64748B"/>
+              </g>
+            </g>
+
+            <!-- Spinning Brass Reduction Gear 2 -->
+            <g transform="translate(245, 232)">
+              <g style="transform-origin: 0px 0px; ${animGearCCW}">
+                <circle cx="0" cy="0" r="42" fill="url(#brassGearGrad)" stroke="#92400E" stroke-width="2"/>
+                ${Array.from({ length: 16 }).map((_, i) => `<rect x="-4" y="-48" width="8" height="8" rx="1" fill="#B45309" transform="rotate(${i * (360 / 16)})"/>`).join('')}
+                <circle cx="0" cy="0" r="14" fill="#94A3B8"/>
+              </g>
+            </g>
+
+            <!-- Spinning Steel Pinion Gear -->
+            <g transform="translate(182, 240)">
+              <g style="transform-origin: 0px 0px; ${animGearCW}">
+                <circle cx="0" cy="0" r="26" fill="#CBD5E1" stroke="#475569" stroke-width="2"/>
+                ${Array.from({ length: 10 }).map((_, i) => `<rect x="-3" y="-31" width="6" height="7" fill="#94A3B8" transform="rotate(${i * 36})"/>`).join('')}
+                <circle cx="0" cy="0" r="9" fill="#334155"/>
+              </g>
+            </g>
+
+            <!-- Front Silver Mounting Collar & D-Shaft -->
+            <ellipse cx="132" cy="245" rx="64" ry="96" fill="url(#metalBody)" stroke="#64748B" stroke-width="2.5"/>
+            <ellipse cx="122" cy="248" rx="58" ry="88" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2"/>
+            <!-- Mounting Screw Holes -->
+            <circle cx="118" cy="175" r="7" fill="#334155"/>
+            <circle cx="152" cy="195" r="7" fill="#334155"/>
+            <circle cx="122" cy="318" r="7" fill="#334155"/>
+            <circle cx="155" cy="302" r="7" fill="#334155"/>
+            <!-- Output Drive Shaft -->
+            <ellipse cx="115" cy="252" rx="24" ry="34" fill="#94A3B8" stroke="#475569" stroke-width="2"/>
+            <path d="M42,248 L112,232 C122,236 125,262 115,270 L45,286 Z" fill="url(#metalBody)" stroke="#475569" stroke-width="2"/>
+            <ellipse cx="43" cy="267" rx="13" ry="19" fill="#CBD5E1" stroke="#64748B" stroke-width="2"/>
+          </g>
+        </svg>
+      `;
+    }
+
+    /**
+     * 4. EXACT SLIDE 4 ARTWORK: Blue HC-SR04 Ultrasonic Sensor with 4 Pins
+     *    Emitting Blue Sound Wave Arcs Toward Rectangular Grey Metallic Block
+     */
+    function getUltrasonicHCSR04SVG(distanceCm = 28) {
+      // Map 8..85 cm to block X offset (380..540)
+      const blockX = Math.round(355 + ((distanceCm - 8) / 77) * 175);
+      const waveSpan = blockX - 275;
+
+      return `
+        <svg viewBox="0 0 680 400" class="w-full h-full overflow-visible" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="hcsrBlue" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0369A1"/>
+              <stop offset="50%" stop-color="#0C4A6E"/>
+              <stop offset="100%" stop-color="#082F49"/>
+            </linearGradient>
+            <linearGradient id="cylinderMetal" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#F8FAFC"/>
+              <stop offset="40%" stop-color="#94A3B8"/>
+              <stop offset="80%" stop-color="#475569"/>
+              <stop offset="100%" stop-color="#CBD5E1"/>
+            </linearGradient>
+            <linearGradient id="targetBlockGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#94A3B8"/>
+              <stop offset="40%" stop-color="#64748B"/>
+              <stop offset="100%" stop-color="#334155"/>
+            </linearGradient>
+            <filter id="ultraDrop" x="-12%" y="-12%" width="125%" height="125%">
+              <feDropShadow dx="0" dy="14" stdDeviation="10" flood-color="#0F172A" flood-opacity="0.22"/>
+            </filter>
+          </defs>
+
+          <!-- Ground Shadows -->
+          <ellipse cx="165" cy="340" rx="115" ry="20" fill="#0F172A" opacity="0.12"/>
+          <ellipse cx="${blockX + 55}" cy="348" rx="65" ry="18" fill="#0F172A" opacity="0.16"/>
+
+          <!-- LEFT: EXACT BLUE HC-SR04 ULTRASONIC SENSOR BOARD -->
+          <g transform="translate(30, 68)" filter="url(#ultraDrop)">
+            <!-- Blue PCB Board -->
+            <polygon points="10,12 245,22 245,165 10,175" rx="8" fill="url(#hcsrBlue)" stroke="#38BDF8" stroke-width="1.5"/>
+            <!-- 4 Corner Mounting Holes -->
+            <circle cx="22" cy="24" r="6" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2"/>
+            <circle cx="233" cy="33" r="5" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2"/>
+            <circle cx="22" cy="162" r="6" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2"/>
+            <circle cx="233" cy="153" r="5" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2"/>
+
+            <!-- Top Silver Crystal Oscillator -->
+            <rect x="112" y="18" width="46" height="18" rx="8" fill="#E2E8F0" stroke="#64748B" stroke-width="2"/>
+            <text x="132" y="54" fill="#E2E8F0" font-family="Inter, sans-serif" font-weight="700" font-size="13">SR04</text>
+
+            <!-- 4 Bottom Header Pins (VCC, Trig, Echo, GND) -->
+            <g transform="translate(105, 168)">
+              <rect x="0" y="0" width="54" height="18" rx="2" fill="#0F172A"/>
+              <rect x="6" y="18" width="4" height="36" fill="#D97706"/>
+              <rect x="19" y="18" width="4" height="36" fill="#D97706"/>
+              <rect x="32" y="18" width="4" height="36" fill="#D97706"/>
+              <rect x="45" y="18" width="4" height="36" fill="#D97706"/>
+            </g>
+
+            <!-- Left Silver Cylinder Transducer (T) -->
+            <g transform="translate(22, 46)">
+              <rect x="0" y="0" width="38" height="96" rx="16" fill="url(#cylinderMetal)"/>
+              <ellipse cx="42" cy="48" rx="36" ry="48" fill="#E2E8F0" stroke="#94A3B8" stroke-width="3"/>
+              <ellipse cx="42" cy="48" rx="28" ry="38" fill="#1E293B"/>
+            </g>
+
+            <!-- Right Silver Cylinder Transducer (R) -->
+            <g transform="translate(166, 52)">
+              <rect x="0" y="0" width="34" height="86" rx="14" fill="url(#cylinderMetal)"/>
+              <ellipse cx="38" cy="43" rx="32" ry="43" fill="#E2E8F0" stroke="#94A3B8" stroke-width="3"/>
+              <ellipse cx="38" cy="43" rx="25" ry="34" fill="#1E293B"/>
+            </g>
+          </g>
+
+          <!-- CENTER: ANIMATED BLUE SOUND WAVES & TEAL ECHO WAVES -->
+          <g transform="translate(275, 162)">
+            <!-- Outgoing Blue Wave Arcs -->
+            <path d="M0,-28 Q16,0 0,28" fill="none" stroke="#3B82F6" stroke-width="5" stroke-linecap="round"
+                  style="--wave-dist: ${Math.max(45, waveSpan - 20)}px; animation: soundWaveOut 1.5s infinite;"/>
+            <path d="M0,-28 Q16,0 0,28" fill="none" stroke="#60A5FA" stroke-width="5" stroke-linecap="round"
+                  style="--wave-dist: ${Math.max(45, waveSpan - 20)}px; animation: soundWaveOut 1.5s infinite 0.5s;"/>
+            <!-- Returning Teal Echo Wave Arc -->
+            <path d="M12,-24 Q-4,0 12,24" fill="none" stroke="#14B8A6" stroke-width="4" stroke-linecap="round" stroke-dasharray="4 4"
+                  style="--wave-dist: ${Math.max(45, waveSpan - 20)}px; animation: soundWaveEcho 1.5s infinite 0.75s;"/>
+          </g>
+
+          <!-- Distance Measurement Dimension Line -->
+          <g transform="translate(275, 315)">
+            <line x1="0" y1="0" x2="${Math.max(50, blockX - 275)}" y2="0" stroke="#0088FF" stroke-width="2.5" stroke-dasharray="6 4"/>
+            <circle cx="0" cy="0" r="4" fill="#0088FF"/>
+            <circle cx="${Math.max(50, blockX - 275)}" cy="0" r="4" fill="#0088FF"/>
+            <rect x="${Math.max(10, (blockX - 275) / 2 - 34)}" y="-14" width="68" height="24" rx="8" fill="#0088FF"/>
+            <text x="${Math.max(44, (blockX - 275) / 2)}" y="2" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12">${distanceCm} cm</text>
+          </g>
+
+          <!-- RIGHT: EXACT GREY RECTANGULAR OBSTACLE BLOCK -->
+          <g transform="translate(${blockX}, 48)" filter="url(#ultraDrop)">
+            <!-- Left Face (Reflective Surface) -->
+            <polygon points="0,12 52,0 52,272 0,295" fill="#94A3B8" stroke="#CBD5E1" stroke-width="1.5"/>
+            <!-- Front/Side Textured Dark Grey Face -->
+            <polygon points="52,0 105,14 105,288 52,272" fill="url(#targetBlockGrad)" stroke="#475569" stroke-width="1.5"/>
+          </g>
+        </svg>
+      `;
+    }
+
+    /**
+     * 5. EXACT SLIDES 5 & 6 ARTWORK: mBlock v5.4.0 Interface with Panda Sprite
+     *    & Live Orange Telemetry Monitor ("Encoder motor EM1..." or "Ultrasonic 2...")
+     */
+    function getMBlockInterfaceHTML(mode = 'encoder') {
+      const isEncoder = mode === 'encoder';
+      const monitorLabel = isEncoder
+        ? 'Encoder motor EM1 rotational speed (RPM)'
+        : 'Ultrasonic 2 distance to an object (cm)';
+      const monitorVal = isEncoder
+        ? (appState.mblockEncChecked ? appState.mblockEncRpm : '—')
+        : (appState.mblockUltraChecked ? appState.mblockHandCm.toFixed(1) : '—');
+      const isVisible = isEncoder ? appState.mblockEncChecked : appState.mblockUltraChecked;
+
+      return `
+        <div class="w-full rounded-2xl overflow-hidden border-2 border-slate-300 shadow-lg bg-white text-left select-none">
+          <!-- Window Title Bar -->
+          <div class="bg-slate-100 border-b border-slate-200 px-3 py-1.5 flex items-center justify-between text-[11px] text-slate-600 font-semibold">
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-sky-500 inline-block"></span>
+              <span>mBlock v5.4.0</span>
+            </div>
+            <div class="flex items-center gap-2 text-slate-400">
+              <span>—</span><span>□</span><span>✕</span>
+            </div>
+          </div>
+
+          <!-- Blue Makeblock Top Toolbar -->
+          <div class="bg-[#0099FF] text-white px-3.5 py-2 flex items-center justify-between text-xs font-bold">
+            <div class="flex items-center gap-3">
+              <span class="tracking-tight font-extrabold">makeblock | mBlock</span>
+              <span class="opacity-85 font-medium hidden sm:inline">🌐 File</span>
+              <span class="opacity-85 font-medium hidden sm:inline">🛠 Edit</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-[11px]">Untitled</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-white text-[#0088FF] text-[11px] font-extrabold">Publish</span>
+            </div>
+          </div>
+
+          <!-- mBlock Workspace Split: Stage Area (Left) + Blocks Palette (Right) -->
+          <div class="grid grid-cols-12 bg-slate-50 min-h-[290px]">
+            <!-- Stage Area with Panda Sprite -->
+            <div class="col-span-12 sm:col-span-6 p-3 border-b sm:border-b-0 sm:border-r border-slate-200 flex flex-col justify-between bg-white">
+              <!-- Live Orange Telemetry Pill (Exact mBlock Style) -->
+              <div class="transition-opacity duration-200 ${isVisible ? 'opacity-100' : 'opacity-25'}">
+                <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-100 border border-slate-300 shadow-xs">
+                  <span class="text-[11px] font-bold text-slate-700 truncate pr-2">${monitorLabel}</span>
+                  <span class="px-2 py-0.5 rounded bg-[#FF8C1A] text-white font-mono-code text-xs font-extrabold shrink-0">
+                    ${monitorVal}
+                  </span>
+                </div>
+              </div>
+
+              <!-- Cute mBlock Panda Sprite SVG -->
+              <div class="my-auto py-3 flex flex-col items-center justify-center relative">
+                <svg viewBox="0 0 120 130" class="w-24 h-24 drop-shadow-sm">
+                  <!-- Ears -->
+                  <circle cx="34" cy="28" r="13" fill="#1E293B"/>
+                  <circle cx="86" cy="28" r="13" fill="#1E293B"/>
+                  <!-- Body & Arms -->
+                  <ellipse cx="60" cy="95" rx="22" ry="24" fill="#FFFFFF" stroke="#1E293B" stroke-width="3.5"/>
+                  <ellipse cx="36" cy="90" rx="8" ry="15" transform="rotate(20 36 90)" fill="#1E293B"/>
+                  <ellipse cx="84" cy="90" rx="8" ry="15" transform="rotate(-20 84 90)" fill="#1E293B"/>
+                  <!-- Feet -->
+                  <ellipse cx="48" cy="118" rx="9" ry="6" fill="#1E293B"/>
+                  <ellipse cx="72" cy="118" rx="9" ry="6" fill="#1E293B"/>
+                  <!-- Belly Badge -->
+                  <circle cx="60" cy="96" r="7" fill="#38BDF8" opacity="0.35"/>
+                  <!-- Head -->
+                  <ellipse cx="60" cy="54" rx="32" ry="26" fill="#FFFFFF" stroke="#1E293B" stroke-width="3.5"/>
+                  <!-- Eye Patches -->
+                  <ellipse cx="46" cy="52" rx="9" ry="11" transform="rotate(-15 46 52)" fill="#1E293B"/>
+                  <ellipse cx="74" cy="52" rx="9" ry="11" transform="rotate(15 74 52)" fill="#1E293B"/>
+                  <!-- Eyes -->
+                  <circle cx="48" cy="51" r="4" fill="#FFFFFF"/>
+                  <circle cx="49" cy="51" r="2" fill="#0F172A"/>
+                  <circle cx="72" cy="51" r="4" fill="#FFFFFF"/>
+                  <circle cx="71" cy="51" r="2" fill="#0F172A"/>
+                  <!-- Nose & Smile -->
+                  <ellipse cx="60" cy="61" rx="4" ry="2.5" fill="#1E293B"/>
+                  <path d="M54,66 Q60,71 66,66" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
+                ${!isEncoder ? `
+                  <div class="mt-1 px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-[10px] font-bold text-teal-700">
+                    ✋ Object at ${appState.mblockHandCm.toFixed(1)} cm
+                  </div>
+                ` : ''}
+              </div>
+
+              <!-- Green Flag & Red Stop Controls -->
+              <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 text-xs font-bold">⚑</span>
+                  <span class="w-5 h-5 rounded-full bg-rose-500 inline-block opacity-85"></span>
+                </div>
+                <span class="px-2 py-0.5 rounded bg-sky-50 border border-sky-200 text-[10px] font-bold text-sky-700">Sprites: Panda</span>
+              </div>
+            </div>
+
+            <!-- Right: mBlock Blocks Palette -->
+            <div class="col-span-12 sm:col-span-6 p-3 bg-slate-50/90 space-y-2">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                ${isEncoder ? 'mBot2 Chassis — Encoder Blocks' : 'Ultrasonic Sensor 2 — Sensing Blocks'}
+              </div>
+
+              ${isEncoder ? `
+                <div class="space-y-2 pt-1">
+                  <div class="flex items-center gap-2">
+                    <input type="checkbox" ${appState.mblockEncChecked ? 'checked' : ''} onchange="appState.mblockEncChecked=this.checked; renderSlide();" class="w-4 h-4 accent-[#0088FF] cursor-pointer">
+                    <div class="px-3 py-1.5 rounded-full bg-[#0088FF] text-white text-[11px] font-bold shadow-xs">
+                      encoder motor EM1 rotational speed (RPM)
+                    </div>
+                  </div>
+                  <div class="px-3 py-1.5 rounded-full bg-[#0088FF]/85 text-white text-[11px] font-bold ml-6">
+                    encoder motor EM2 rotational speed (RPM)
+                  </div>
+                  <div class="px-3 py-1.5 rounded-lg bg-[#4C97FF] text-white text-[11px] font-bold ml-6">
+                    move forward at ${appState.mblockEncRpm} RPM
+                  </div>
+                </div>
+              ` : `
+                <div class="space-y-2 pt-1">
+                  <div class="flex items-center gap-2">
+                    <input type="checkbox" ${appState.mblockUltraChecked ? 'checked' : ''} onchange="appState.mblockUltraChecked=this.checked; renderSlide();" class="w-4 h-4 accent-[#2A9D8F] cursor-pointer">
+                    <div class="px-3 py-1.5 rounded-full bg-[#2BB673] text-white text-[11px] font-bold shadow-xs">
+                      ultrasonic sensor 2 ▾ distance (cm)
+                    </div>
+                  </div>
+                  <div class="px-3 py-1.5 rounded-full bg-[#2BB673]/85 text-white text-[11px] font-bold ml-6">
+                    ultrasonic sensor 2 ▾ distance (inch)
+                  </div>
+                  <div class="px-3 py-1.5 rounded-full bg-[#2BB673]/85 text-white text-[11px] font-bold ml-6">
+                    is object within ultrasonic sensor 2 ▾ range?
+                  </div>
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ============================================================================
+    // MAIN SLIDE RENDERER (ALL 9 SLIDES FROM LESSON 8)
+    // ============================================================================
+    function renderSlide() {
+      const s = appState.slide;
+      const bodyEl = document.getElementById('slideBody');
+
+      // Update Header & Footer Controls
+      document.getElementById('slideCounterBadge').textContent = `Slide ${s + 1} of ${appState.totalSlides}`;
+      document.getElementById('slideSelect').value = String(s);
+      document.getElementById('prevSlideBtn').disabled = (s === 0);
+      document.getElementById('nextBtnLabel').textContent = (s === appState.totalSlides - 1) ? 'Restart Lesson' : 'Next Slide';
+
+      // Update Arabic Teacher Strip
+      const arStrip = document.getElementById('arabicTeacherStrip');
+      arStrip.style.display = appState.showArabicNotes ? 'flex' : 'none';
+      document.getElementById('arabicNoteText').textContent = ARABIC_NOTES[s];
+
+      // Update Progress Segments & Bottom Dots
+      const track = document.getElementById('progressBarTrack');
+      const dots = document.getElementById('bottomDots');
+      track.innerHTML = '';
+      dots.innerHTML = '';
+
+      for (let i = 0; i < appState.totalSlides; i++) {
+        const seg = document.createElement('button');
+        seg.className = `flex-1 h-full rounded-full transition-all cursor-pointer ${i <= s ? 'bg-[#2A9D8F]' : 'bg-transparent hover:bg-slate-300'}`;
+        seg.onclick = () => goToSlide(i);
+        track.appendChild(seg);
+
+        const dot = document.createElement('button');
+        dot.className = `h-2.5 rounded-full transition-all cursor-pointer ${i === s ? 'w-7 bg-[#0088FF]' : 'w-2.5 bg-slate-300 hover:bg-slate-400'}`;
+        dot.onclick = () => goToSlide(i);
+        dots.appendChild(dot);
+      }
+
+      let content = '';
+
+      // --------------------------------------------------------------------------
+      // SLIDE 1: COVER SLIDE (Literal mBot2 on Classroom Desk)
+      // --------------------------------------------------------------------------
+      if (s === 0) {
+        content = `
+          <div class="slide-enter grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+            <!-- Left Text Column -->
+            <div class="lg:col-span-5 space-y-5">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-[#2A9D8F] text-xs font-extrabold uppercase tracking-wider">
+                <span>Teach in Chalkie</span>
+                <span>•</span>
+                <span>Robotics Lab</span>
+              </div>
+
+              <div>
+                <h2 class="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-tight">
+                  Lesson 8:<br><span class="text-[#0088FF]">Sensors</span>
+                </h2>
+                <p class="mt-3 text-base sm:text-lg font-medium text-slate-600 leading-relaxed">
+                  Exploring how robots measure <strong class="text-slate-900">motion</strong> and <strong class="text-slate-900">distance</strong>
+                </p>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 pt-1">
+                <div class="p-3.5 rounded-2xl bg-blue-50/80 border border-blue-100">
+                  <div class="text-xs font-extrabold text-[#0088FF] uppercase">Motion Sensing</div>
+                  <div class="text-sm font-bold text-slate-800 mt-1">Encoder Motors</div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-teal-50/80 border border-teal-100">
+                  <div class="text-xs font-extrabold text-[#2A9D8F] uppercase">Distance Sensing</div>
+                  <div class="text-sm font-bold text-slate-800 mt-1">Ultrasonic Eyes</div>
+                </div>
+              </div>
+
+              <button onclick="goToSlide(1)" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-[#2A9D8F] hover:bg-[#1F7A6F] text-white font-extrabold text-sm shadow-lg shadow-teal-600/20 transition cursor-pointer flex items-center justify-center gap-2">
+                <span>Start Interactive Lesson</span>
+                <span>→</span>
+              </button>
+            </div>
+
+            <!-- Right 3D Parallax Classroom Photo Card -->
+            <div class="lg:col-span-7 stage-3d-perspective">
+              <div class="parallax-card-3d relative rounded-3xl p-2 bg-white border border-slate-200 shadow-xl">
+                ${getSlide1ClassroomDeskSVG()}
+                <!-- Floating 3D Callout Badge -->
+                <div class="layer-z-20 absolute bottom-5 left-5 px-3.5 py-2 rounded-xl bg-white/95 backdrop-blur border border-slate-200 shadow-md flex items-center gap-2.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+                  <div>
+                    <div class="text-xs font-extrabold text-slate-900">Makeblock mBot2</div>
+                    <div class="text-[11px] text-slate-500">Ultrasonic Sensor + CyberPi Controller</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // --------------------------------------------------------------------------
+      // SLIDE 2: 8.1 OBJECTIVES (Isometric mBot2 with Interactive Pins 1, 2, 3)
+      // --------------------------------------------------------------------------
+      else if (s === 1) {
+        const goals = [
+          {
+            num: 1,
+            text: "Learn about different sensors and what they do.",
+            detail: "Inspect the front Ultrasonic Sensor (for distance) and internal Encoder Motor Sensors (for wheel speed)."
+          },
+          {
+            num: 2,
+            text: "Discover how to use sensor data to help your robot make decisions.",
+            detail: "CyberPi reads real-time numbers (cm & RPM) so your code can steer straight or stop before hitting walls."
+          },
+          {
+            num: 3,
+            text: "Try exercises to collect data and make your robot behave differently.",
+            detail: "Connect to mBlock, monitor live values on the stage, and test hands-on experiments."
+          }
+        ];
+
+        content = `
+          <div class="slide-enter grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <!-- Left: Lesson Goals List -->
+            <div class="lg:col-span-6 space-y-4">
+              <div>
+                <span class="text-xs font-extrabold uppercase tracking-wider text-[#2A9D8F]">8.1 Objectives</span>
+                <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">LESSON GOALS</h2>
+              </div>
+
+              <div class="space-y-3">
+                ${goals.map((g, idx) => {
+                  const active = appState.selectedGoal === idx;
+                  return `
+                    <div onclick="appState.selectedGoal=${idx}; renderSlide();" class="p-4 rounded-2xl border-2 transition cursor-pointer ${
+                      active ? 'bg-teal-50/70 border-[#2A9D8F] shadow-md' : 'bg-slate-50 border-slate-200 hover:bg-white'
+                    }">
+                      <div class="flex items-start gap-3.5">
+                        <div class="w-8 h-8 rounded-full ${active ? 'bg-[#2A9D8F] text-white' : 'bg-slate-800 text-white'} font-black text-sm flex items-center justify-center shrink-0">
+                          ${g.num}
+                        </div>
+                        <div>
+                          <div class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">${g.text}</div>
+                          ${active ? `<p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">${g.detail}</p>` : ''}
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Right: Exact Isometric mBot2 with Clickable Hotspot Pins -->
+            <div class="lg:col-span-6 stage-3d-perspective">
+              <div class="parallax-card-3d relative rounded-3xl bg-gradient-to-b from-slate-50 to-sky-50/70 border border-slate-200/90 p-4 min-h-[340px] flex items-center justify-center">
+                <div class="w-full max-w-[500px] animate-float-robot">
+                  ${getIsometricMBot2SVG({ glowEyes: true, wheelSpin: appState.selectedGoal === 2 })}
+                </div>
+
+                <!-- Interactive Pin 1: Ultrasonic Sensor -->
+                <button onclick="appState.selectedGoal=0; renderSlide();" style="left: 24%; top: 52%;"
+                  class="layer-z-30 pin-beacon absolute w-9 h-9 rounded-full bg-[#0088FF] text-white font-black text-sm border-2 border-white shadow-lg cursor-pointer">
+                  1
+                </button>
+                <!-- Interactive Pin 2: CyberPi Brain -->
+                <button onclick="appState.selectedGoal=1; renderSlide();" style="left: 55%; top: 28%;"
+                  class="layer-z-30 pin-beacon absolute w-9 h-9 rounded-full bg-[#2A9D8F] text-white font-black text-sm border-2 border-white shadow-lg cursor-pointer">
+                  2
+                </button>
+                <!-- Interactive Pin 3: Encoder Wheels -->
+                <button onclick="appState.selectedGoal=2; renderSlide();" style="left: 74%; top: 58%;"
+                  class="layer-z-30 pin-beacon absolute w-9 h-9 rounded-full bg-[#F59E0B] text-white font-black text-sm border-2 border-white shadow-lg cursor-pointer">
+                  3
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // --------------------------------------------------------------------------
+      // SLIDE 3: 8.2.1 ENCODER MOTOR SENSORS (Cutaway Silver/Brass Motor)
+      // --------------------------------------------------------------------------
+      else if (s === 2) {
+        const leftRpm = appState.unevenTerrain && !appState.feedbackEnabled
+          ? Math.round(appState.motorRpm * 0.72)
+          : appState.motorRpm;
+
+        content = `
+          <div class="slide-enter grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <!-- Left: Explanation & Live RPM Controls -->
+            <div class="lg:col-span-5 space-y-4">
+              <div>
+                <span class="text-xs font-extrabold uppercase tracking-wider text-[#2A9D8F]">8.2.1 Encoder Motor Sensors</span>
+                <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">MOTOR SENSING</h2>
+              </div>
+
+              <ul class="space-y-2 text-xs sm:text-sm text-slate-700 font-medium leading-relaxed">
+                <li class="flex items-start gap-2"><span class="text-[#0088FF] font-black">•</span> Encoder motors have sensors built directly inside them!</li>
+                <li class="flex items-start gap-2"><span class="text-[#0088FF] font-black">•</span> These sensors report how fast the motor is spinning in real time.</li>
+                <li class="flex items-start gap-2"><span class="text-[#0088FF] font-black">•</span> This feedback helps your robot regulate its rotational speed and drive accurately.</li>
+              </ul>
+
+              <!-- Interactive Motor Speed & Feedback Simulator -->
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold text-slate-700 uppercase">Motor Rotational Speed</span>
+                  <span class="px-2.5 py-0.5 rounded-lg bg-[#0088FF] text-white font-mono-code text-xs font-bold">${appState.motorRpm} RPM</span>
+                </div>
+                <input type="range" min="0" max="220" value="${appState.motorRpm}" oninput="appState.motorRpm=Number(this.value); renderSlide();" />
+
+                <div class="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-slate-700">Simulate Uneven Surface:</span>
+                  <button onclick="appState.unevenTerrain=!appState.unevenTerrain; renderSlide();" class="px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
+                    appState.unevenTerrain ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-700'
+                  }">
+                    ${appState.unevenTerrain ? 'Uneven Load ON' : 'Normal Floor'}
+                  </button>
+                </div>
+
+                ${appState.unevenTerrain ? `
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-600">Speed Feedback Correction:</span>
+                    <button onclick="appState.feedbackEnabled=!appState.feedbackEnabled; renderSlide();" class="px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer ${
+                      appState.feedbackEnabled ? 'bg-[#2A9D8F] text-white' : 'bg-rose-100 text-rose-700'
+                    }">
+                      ${appState.feedbackEnabled ? '✓ Balanced (' + leftRpm + ' RPM)' : '✕ Drifting (' + leftRpm + ' vs ' + appState.motorRpm + ')'}
+                    </button>
+                  </div>
+                ` : ''}
+              </div>
+
+              <!-- Key Takeaway Card -->
+              <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-2.5">
+                <span class="text-lg">💡</span>
+                <div class="text-xs text-amber-950">
+                  <strong class="font-extrabold block">Key takeaway</strong>
+                  Motor speed feedback helps the robot correct uneven wheel speeds.
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Exact Cutaway Encoder Motor Artwork -->
+            <div class="lg:col-span-7 stage-3d-perspective">
+              <div class="parallax-card-3d relative rounded-3xl bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-200 p-4 min-h-[340px] flex items-center justify-center">
+                <div class="w-full max-w-[560px]">
+                  ${getCutawayEncoderMotorSVG(appState.motorRpm)}
+                </div>
+                <div class="layer-z-20 absolute top-4 right-4 px-3 py-1.5 rounded-xl bg-white/95 border border-slate-200 shadow-xs text-xs font-bold text-slate-700">
+                  Optical Disc Pulses: <span class="font-mono-code text-[#2A9D8F]">${Math.round(appState.motorRpm * 0.4)} Hz</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // --------------------------------------------------------------------------
+      // SLIDE 4: 8.2.2 ULTRASONIC SENSORS (HC-SR04 + Sound Waves + Grey Block)
+      // --------------------------------------------------------------------------
+      else if (s === 3) {
+        const echoMs = ((2 * appState.ultrasonicCm) / 34.3).toFixed(2);
+
+        content = `
+          <div class="slide-enter grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <!-- Left: Explanation & Interactive Distance Slider -->
+            <div class="lg:col-span-5 space-y-4">
+              <div>
+                <span class="text-xs font-extrabold uppercase tracking-wider text-[#2A9D8F]">8.2.2 Ultrasonic Sensors</span>
+                <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">DISTANCE SENSING</h2>
+              </div>
+
+              <ul class="space-y-2 text-xs sm:text-sm text-slate-700 font-medium leading-relaxed">
+                <li class="flex items-start gap-2"><span class="text-[#2A9D8F] font-black">•</span> An ultrasonic sensor acts like a robot's eyes—it can "see" how far away an object is!</li>
+                <li class="flex items-start gap-2"><span class="text-[#2A9D8F] font-black">•</span> It emits high-frequency sound waves and measures the echo return time.</li>
+                <li class="flex items-start gap-2"><span class="text-[#2A9D8F] font-black">•</span> By calculating the time delay, the robot accurately measures distance in centimeters.</li>
+              </ul>
+
+              <!-- Interactive Distance Slider -->
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold text-slate-700 uppercase">Obstacle Block Distance</span>
+                  <span class="px-2.5 py-0.5 rounded-lg bg-[#2A9D8F] text-white font-mono-code text-xs font-bold">${appState.ultrasonicCm} cm</span>
+                </div>
+                <input type="range" class="teal-slider" min="8" max="85" value="${appState.ultrasonicCm}" oninput="appState.ultrasonicCm=Number(this.value); renderSlide();" />
+
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                  <div class="p-2.5 rounded-xl bg-white border border-slate-200">
+                    <div class="text-[10px] font-bold text-slate-400 uppercase">Echo Time Delay</div>
+                    <div class="text-sm font-mono-code font-extrabold text-[#0088FF]">${echoMs} ms</div>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-white border border-slate-200">
+                    <div class="text-[10px] font-bold text-slate-400 uppercase">Measured Distance</div>
+                    <div class="text-sm font-mono-code font-extrabold text-[#2A9D8F]">${appState.ultrasonicCm}.0 cm</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Remember Callout -->
+              <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 flex items-start gap-2.5">
+                <span class="text-lg">🧠</span>
+                <div class="text-xs text-sky-950">
+                  <strong class="font-extrabold block">Remember</strong>
+                  Ultrasonic sensors use sound waves, just like bats using echolocation!
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Exact HC-SR04 Ultrasonic Sensor & Movable Block -->
+            <div class="lg:col-span-7 stage-3d-perspective">
+              <div class="parallax-card-3d relative rounded-3xl bg-white border border-slate-200 p-4 min-h-[340px] flex items-center justify-center">
+                <div class="w-full max-w-[580px]">
+                  ${getUltrasonicHCSR04SVG(appState.ultrasonicCm)}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // --------------------------------------------------------------------------
+      // SLIDE 5: 8.3 DISPLAYING ENCODER DATA (mBlock v5.4.0 Interface)
+      // --------------------------------------------------------------------------
+      else if (s === 4) {
+        content = `
+          <div class="slide-enter grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <!-- Left: Steps in mBlock -->
+            <div class="lg:col-span-5 space-y-4">
+              <div>
+                <span class="text-xs font-extrabold uppercase tracking-wider text-[#2A9D8F]">8.3 Displaying Encoder Data</span>
+                <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">Steps in mBlock</h2>
+                <p class="text-xs sm:text-sm text-slate-600 mt-1">Sensor data helps robots understand their surroundings and track motion.</p>
+              </div>
+
+              <div class="space-y-2 text-xs sm:text-sm font-semibold text-slate-800">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">1. Connect your robot to mBlock.</div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">2. Go to the <strong>'mBot 2 Chassis'</strong> section.</div>
+                <label class="p-3 rounded-xl bg-blue-50/80 border border-blue-200 flex items-center gap-2.5 cursor-pointer">
+                  <input type="checkbox" ${appState.mblockEncChecked ? 'checked' : ''} onchange="appState.mblockEncChecked=this.checked; renderSlide();" class="w-4 h-4 accent-[#0088FF]">
+                  <span>3. Tick the box for <strong>'encoder motor EM1's rotational speed'</strong>.</span>
+                </label>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">4. Notice the motor speed value shown in your Stage Area.</div>
+              </div>
+
+              <div class="p-3.5 rounded-2xl bg-slate-100 border border-slate-200 space-y-1.5">
+                <div class="flex justify-between text-xs font-bold text-slate-700">
+                  <span>Test Motor Speed in mBlock:</span>
+                  <span class="font-mono-code text-[#FF8C1A]">${appState.mblockEncRpm} RPM</span>
+                </div>
+                <input type="range" min="0" max="180" value="${appState.mblockEncRpm}" oninput="appState.mblockEncRpm=Number(this.value); renderSlide();" />
+              </div>
+            </div>
+
+            <!-- Right: Exact mBlock v5.4.0 Interface Replica -->
+            <div class="lg:col-span-7 stage-3d-perspective">
+              <div class="parallax-card-3d">
+                ${getMBlockInterfaceHTML('encoder')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // --------------------------------------------------------------------------
+      // SLIDE 6: 8.3 DISPLAYING ULTRASONIC DATA (mBlock v5.4.0 Interface)
+      // --------------------------------------------------------------------------
+      else if (s === 5) {
+        content = `
+          <div class="slide-enter grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <!-- Left: Steps in mBlock -->
+            <div class="lg:col-span-5 space-y-4">
+              <div>
+                <span class="text-xs font-extrabold uppercase tracking-wider text-[#2A9D8F]">8.3 Displaying Ultrasonic Data</span>
+                <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">Steps in mBlock</h2>
+                <p class="text-xs sm:text-sm text-slate-600 mt-1">Without sensors, robots cannot detect obstacles or navigate safely.</p>
+              </div>
+
+              <div class="space-y-2 text-xs sm:text-sm font-semibold text-slate-800">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">1. Go to the <strong>'Ultrasonic sensor 2'</strong> section.</div>
+                <label class="p-3 rounded-xl bg-teal-50/80 border border-teal-200 flex items-center gap-2.5 cursor-pointer">
+                  <input type="checkbox" ${appState.mblockUltraChecked ? 'checked' : ''} onchange="appState.mblockUltraChecked=this.checked; renderSlide();" class="w-4 h-4 accent-[#2A9D8F]">
+                  <span>2. Tick the box for <strong>'ultrasonic 2 distance to an object'</strong>.</span>
+                </label>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">3. The live distance in cm appears in your Stage Area.</div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">4. Move your hand back and forth to watch values update.</div>
+              </div>
+
+              <div class="p-3.5 rounded-2xl bg-slate-100 border border-slate-200 space-y-1.5">
+                <div class="flex justify-between text-xs font-bold text-slate-700">
+                  <span>✋ Move Hand Back & Forth:</span>
+                  <span class="font-mono-code text-[#FF8C1A]">${appState.mblockHandCm.toFixed(1)} cm</span>
+                </div>
+                <input type="range" class="teal-slider" min="4" max="50" step="0.1" value="${appState.mblockHandCm}" oninput="appState.mblockHandCm=Number(this.value); renderSlide();" />
+              </div>
+            </div>
+
+            <!-- Right: Exact mBlock v5.4.0 Interface Replica -->
+            <div class="lg:col-span-7 stage-3d-perspective">
+              <div class="parallax-card-3d">
+                ${getMBlockInterfaceHTML('ultrasonic')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // --------------------------------------------------------------------------
+      // SLIDE 7: 8.4 SUMMARY (4-Card Interactive Grid)
+      // --------------------------------------------------------------------------
+      else if (s === 6) {
+        const cards = [
+          {
+            num: 1,
+            title: "Sensing the World",
+            desc: "Sensors help robots perceive and measure physical conditions in the surrounding environment.",
+            badge: "Perception"
+          },
+          {
+            num: 2,
+            title: "Motor Encoders",
+            desc: "Encoder motors monitor rotational speed directly, enabling steady and accurate wheel movement.",
+            badge: "Motion (RPM)"
+          },
+          {
+            num: 3,
+            title: "Ultrasonic Distance",
+            desc: "Ultrasonic sensors use reflected sound waves to measure distance and help robots avoid walls.",
+            badge: "Distance (cm)"
+          },
+          {
+            num: 4,
+            title: "Smart Decisions",
+            desc: "Live sensor data is what transforms a simple machine into a smart, problem-solving robot.",
+            badge: "CyberPi Logic"
+          }
+        ];
+
+        content = `
+          <div class="slide-enter space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-extrabold uppercase tracking-wider text-[#2A9D8F]">8.4 Summary</span>
+                <h2 class="text-2xl sm:text-3xl font-black text-slate-900">Lesson 8 Recap</h2>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">Click any card to highlight</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${cards.map((c, idx) => {
+                const active = appState.activeSummary === idx;
+                return `
+                  <div onclick="appState.activeSummary=${idx}; renderSlide();" class="p-5 rounded-3xl border-2 transition-all cursor-pointer ${
+                    active
+                      ? 'bg-gradient-to-br from-teal-50/90 to-sky-50/70 border-[#2A9D8F] shadow-lg -translate-y-0.5'
+                      : 'bg-white border-slate-200 hover:border-slate-300'
+                  }">
+                    <div class="flex items-center justify-between mb-3">
+                      <div class="w-9 h-9 rounded-2xl ${active ? 'bg-[#2A9D8F] text-white' : 'bg-slate-800 text-white'} font-black text-base flex items-center justify-center">
+                        ${c.num}
+                      </div>
+                      <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${active ? 'bg-white text-[#2A9D8F] border border-teal-200' : 'bg-slate-100 text-slate-600'}">
+                        ${c.badge}
+                      </span>
+                    </div>
+                    <h3 class="text-lg font-extrabold text-slate-900">${c.title}</h3>
+                    <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">${c.desc}</p>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // --------------------------------------------------------------------------
+      // SLIDE 8: 8.5.1 SPEED EXERCISE & 8.5.2 DISTANCE EXERCISE
+      // --------------------------------------------------------------------------
+      else if (s === 7) {
+        const isEx1 = appState.activeExercise === '8.5.1';
+        const steps = isEx1
+          ? [
+              "Connect your robot to mBlock.",
+              "Go to the 'mBot 2 Chassis' section.",
+              "Tick the box for 'encoder motor EM1's rotational speed' to display the sensor data.",
+              "Run a program where the robot moves and watch the speed data appear!"
+            ]
+          : [
+              "Connect your robot to mBlock.",
+              "Go to the 'Ultrasonic sensor 2' section.",
+              "Tick the box for 'ultrasonic 2 distance to an object' to display the sensor data.",
+              "Place an object in front of your robot, and see how close or far the object is!"
+            ];
+        const checks = isEx1 ? appState.ex1Checks : appState.ex2Checks;
+
+        content = `
+          <div class="slide-enter grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <!-- Left: Exercise Tabs & Step Checklist -->
+            <div class="lg:col-span-6 space-y-4">
+              <div class="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-slate-100 border border-slate-200">
+                <button onclick="appState.activeExercise='8.5.1'; renderSlide();" class="py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer ${
+                  isEx1 ? 'bg-[#0088FF] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                }">
+                  8.5.1 Speed Exercise
+                </button>
+                <button onclick="appState.activeExercise='8.5.2'; renderSlide();" class="py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer ${
+                  !isEx1 ? 'bg-[#2A9D8F] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                }">
+                  8.5.2 Distance Exercise
+                </button>
+              </div>
+
+              <div>
+                <h2 class="text-2xl font-black text-slate-900">${isEx1 ? '8.5.1 Speed Exercise' : '8.5.2 Distance Exercise'}</h2>
+                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                  ${isEx1 ? 'Hands-on practice: Observing motor rotational speed data' : 'Hands-on practice: Measuring live distances with ultrasound'}
+                </p>
+              </div>
+
+              <div class="space-y-2">
+                ${steps.map((st, idx) => `
+                  <label class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-white transition">
+                    <input type="checkbox" ${checks[idx] ? 'checked' : ''} onchange="${isEx1 ? 'appState.ex1Checks' : 'appState.ex2Checks'}[${idx}]=this.checked; renderSlide();" class="w-4 h-4 mt-0.5 accent-[#2A9D8F]">
+                    <span class="text-xs sm:text-sm font-semibold ${checks[idx] ? 'line-through text-slate-400' : 'text-slate-800'}">${idx + 1}. ${st}</span>
+                  </label>
+                `).join('')}
+              </div>
+
+              <!-- Interactive Live Experiment Trigger -->
+              <div class="p-3.5 rounded-2xl bg-slate-100 border border-slate-200">
+                ${isEx1 ? `
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <div class="text-xs font-extrabold text-slate-800">mBot2 Drive Test</div>
+                      <div class="text-xs font-mono-code text-[#0088FF] font-bold">EM1 Speed: ${appState.ex1Running ? '140 RPM' : '0 RPM'}</div>
+                    </div>
+                    <button onclick="appState.ex1Running=!appState.ex1Running; renderSlide();" class="px-4 py-2 rounded-xl text-xs font-bold text-white cursor-pointer ${
+                      appState.ex1Running ? 'bg-rose-500 hover:bg-rose-600' : 'bg-[#0088FF] hover:bg-blue-600'
+                    }">
+                      ${appState.ex1Running ? '■ Stop Robot' : '▶ Run Program'}
+                    </button>
+                  </div>
+                ` : `
+                  <div class="space-y-1.5">
+                    <div class="flex justify-between text-xs font-bold text-slate-700">
+                      <span>Place Object in Front of mBot2:</span>
+                      <span class="font-mono-code text-[#2A9D8F]">${appState.ex2ObjCm.toFixed(1)} cm</span>
+                    </div>
+                    <input type="range" class="teal-slider" min="5" max="50" step="0.5" value="${appState.ex2ObjCm}" oninput="appState.ex2ObjCm=Number(this.value); renderSlide();" />
+                  </div>
+                `}
+              </div>
+            </div>
+
+            <!-- Right: Exact Isometric mBot2 Visual Responding to Exercise -->
+            <div class="lg:col-span-6 stage-3d-perspective">
+              <div class="parallax-card-3d relative rounded-3xl bg-gradient-to-b from-slate-50 to-teal-50/60 border border-slate-200 p-4 min-h-[340px] flex items-center justify-center">
+                <div class="w-full max-w-[490px]">
+                  ${getIsometricMBot2SVG({
+                    wheelSpin: isEx1 ? appState.ex1Running : false,
+                    showWaves: !isEx1,
+                    waveDistance: Math.round(60 + appState.ex2ObjCm * 2.2)
+                  })}
+                </div>
+                <div class="layer-z-20 absolute bottom-4 right-4 px-3.5 py-2 rounded-xl bg-white/95 border border-slate-200 shadow-sm font-mono-code text-xs font-extrabold ${isEx1 ? 'text-[#0088FF]' : 'text-[#2A9D8F]'}">
+                  ${isEx1
+                    ? `EM1 Rotational Speed: ${appState.ex1Running ? '140 RPM' : '0 RPM'}`
+                    : `Ultrasonic 2 Distance: ${appState.ex2ObjCm.toFixed(1)} cm`}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // --------------------------------------------------------------------------
+      // SLIDE 9: CHECK YOUR UNDERSTANDING (Quiz matching Slide 11 & 12)
+      // --------------------------------------------------------------------------
+      else if (s === 8) {
+        const options = [
+          "By capturing photographic images with a mini camera",
+          "By sending out sound waves and measuring the time it takes for them to bounce back",
+          "By counting how many full rotations the encoder motor makes",
+          "By detecting magnetic field changes in the floor surface"
+        ];
+        const correct = 1;
+
+        content = `
+          <div class="slide-enter max-w-3xl mx-auto w-full space-y-5 relative" id="quizWrapper">
+            <div class="text-center space-y-2">
+              <span class="inline-block px-3.5 py-1 rounded-full bg-teal-50 border border-teal-200 text-[#2A9D8F] text-xs font-extrabold uppercase tracking-wider">
+                Check Your Understanding
+              </span>
+              <h2 class="text-xl sm:text-2xl lg:text-3xl font-black text-slate-900 leading-snug">
+                How does an ultrasonic sensor determine the distance to an obstacle?
+              </h2>
+            </div>
+
+            <div class="space-y-3">
+              ${options.map((opt, idx) => {
+                let cardStyle = 'bg-white border-slate-200 hover:border-[#0088FF] text-slate-800';
+                let iconBadge = `<span class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-black text-sm flex items-center justify-center shrink-0">${idx + 1}</span>`;
+
+                if (appState.quizAnswered) {
+                  if (idx === correct) {
+                    cardStyle = 'bg-emerald-50 border-emerald-500 text-emerald-950 ring-4 ring-emerald-500/15';
+                    iconBadge = `<span class="w-8 h-8 rounded-full bg-emerald-500 text-white font-black text-base flex items-center justify-center shrink-0">✓</span>`;
+                  } else if (appState.quizChoice === idx) {
+                    cardStyle = 'bg-rose-50 border-rose-400 text-rose-900';
+                    iconBadge = `<span class="w-8 h-8 rounded-full bg-rose-500 text-white font-black text-sm flex items-center justify-center shrink-0">✕</span>`;
+                  }
+                }
+
+                return `
+                  <button onclick="answerQuiz(${idx})" class="w-full text-left p-4 rounded-2xl border-2 transition-all flex items-center gap-4 cursor-pointer shadow-xs ${cardStyle}">
+                    ${iconBadge}
+                    <span class="text-sm sm:text-base font-bold leading-snug">${opt}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            ${appState.quizAnswered ? `
+              <div class="p-4 rounded-2xl border ${appState.quizChoice === correct ? 'bg-emerald-100/80 border-emerald-300 text-emerald-950' : 'bg-amber-50 border-amber-300 text-amber-950'} text-sm font-semibold text-center">
+                ${appState.quizChoice === correct
+                  ? '🎉 Correct! Ultrasonic sensors send out high-frequency sound waves and measure the echo return time—just like bats using echolocation!'
+                  : '💡 Try again! Remember how the blue HC-SR04 sensor sends out sound waves and measures how long the echo takes to bounce back.'}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      bodyEl.innerHTML = content;
+      bind3DParallaxCards();
+    }
+
+    // ============================================================================
+    // INTERACTIVE 3D TILT PARALLAX ON MOUSE MOVE / TOUCH
+    // ============================================================================
+    function bind3DParallaxCards() {
+      const cards = document.querySelectorAll('.parallax-card-3d');
+      cards.forEach(card => {
+        card.addEventListener('mousemove', (e) => {
+          const rect = card.getBoundingClientRect();
+          const x = (e.clientX - rect.left) / rect.width - 0.5;
+          const y = (e.clientY - rect.top) / rect.height - 0.5;
+          const rotateY = x * 11;
+          const rotateX = -y * 9;
+          card.style.transform = `rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg)`;
+        });
+
+        card.addEventListener('mouseleave', () => {
+          card.style.transform = `rotateX(0deg) rotateY(0deg)`;
+        });
+      });
+    }
+
+    // ============================================================================
+    // NAVIGATION, QUIZ & TEACHER CONTROLS
+    // ============================================================================
+    function goToSlide(idx) {
+      if (idx < 0) idx = 0;
+      if (idx >= appState.totalSlides) idx = 0;
+      appState.slide = idx;
+      renderSlide();
+    }
+
+    function changeSlide(delta) {
+      goToSlide(appState.slide + delta);
+    }
+
+    function toggleArabicNotes() {
+      appState.showArabicNotes = !appState.showArabicNotes;
+      document.getElementById('arHintBtnText').textContent = appState.showArabicNotes
+        ? 'شرح المعلم: مفعّل'
+        : 'شرح المعلم: مخفي';
+      renderSlide();
+    }
+
+    function answerQuiz(choiceIdx) {
+      appState.quizChoice = choiceIdx;
+      appState.quizAnswered = true;
+      renderSlide();
+
+      if (choiceIdx === 1) {
+        const wrapper = document.getElementById('quizWrapper');
+        if (!wrapper) return;
+        const colors = ['#2A9D8F', '#0088FF', '#F59E0B', '#10B981'];
+        for (let i = 0; i < 30; i++) {
+          const bit = document.createElement('div');
+          bit.className = 'confetti-bit';
+          bit.style.left = `${Math.random() * 90 + 5}%`;
+          bit.style.top = '0px';
+          bit.style.backgroundColor = colors[i % colors.length];
+          bit.style.animationDelay = `${Math.random() * 0.3}s`;
+          wrapper.appendChild(bit);
+          setTimeout(() => bit.remove(), 2000);
+        }
+      }
+    }
+
+    document.getElementById('slideSelect').addEventListener('change', (e) => {
+      goToSlide(parseInt(e.target.value, 10));
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') changeSlide(1);
+      else if (e.key === 'ArrowLeft') changeSlide(-1);
+    });
+
+    window.addEventListener('load', () => {
+      goToSlide(0);
+    });
+  </script>
+</body>
+</html>
